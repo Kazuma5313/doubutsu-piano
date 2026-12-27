@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>どうぶつピアノ</title>
+<meta name="claude:search" content="小さな子ども向けのピアノあそび。キーボードのどのキーを押しても、タッチパッドで指をすべらせても音が鳴り、赤いおもちゃピアノの上で10ぴきの動物が歌います。じゆうにひくモードと、どこを押しても曲が進むおうたモードがあります。Toddler toy piano, keyboard smash game.">
+<meta name="description" content="どこをさわっても音が鳴る、小さな子ども向けのピアノあそび。10ぴきの動物が歌います。">
+<meta property="og:title" content="どうぶつピアノ">
+<meta property="og:description" content="どこをさわっても音が鳴る、小さな子ども向けのピアノあそび。">
+<meta name="theme-color" content="#ffd23f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="どうぶつピアノ">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap">
+<style>
+:root{color-scheme:light;--sky:#ffd23f;--sun:#ffe58a;--red:#e2362f;--deep:#a91d22;--ink:#4a1512}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sky);color:var(--ink);font:17px/1.6 "Mochiy Pop One","Hiragino Maru Gothic ProN",sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer;border:0;touch-action:manipulation}
+button:focus-visible{outline:4px solid #1c6dd0;outline-offset:3px}
+
+#stage{position:fixed;inset:0;overflow:hidden;touch-action:none}
+#stage.play{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cpath d='M32 4l8 18 20 2-15 13 5 20-18-11-18 11 5-20L4 24l20-2z' fill='%23fff' stroke='%23a91d22' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E") 32 32,pointer}
+#scene{position:absolute;inset:0;width:100%;height:100%}
+#band{position:absolute;left:1.5%;right:1.5%;bottom:53%;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));align-items:end;padding:0 1.6%}
+.pet{transform-origin:50% 100%}
+.pet:nth-child(even){margin-bottom:12%}
+.pet svg{display:block;width:112%;margin:0 -6% -14%;overflow:visible}
+.pet .open{display:none}
+.pet.sing .open{display:block}.pet.sing .shut{display:none}
+.pet.sing{animation:hop .42s cubic-bezier(.3,1.5,.5,1)}
+.pet.next svg{animation:sway .9s ease-in-out infinite alternate}
+@keyframes hop{0%{transform:none}35%{transform:translateY(-34%) scale(.95,1.1)}75%{transform:scale(1.08,.92)}100%{transform:none}}
+@keyframes sway{from{transform:rotate(-5deg)}to{transform:rotate(5deg) translateY(-6%)}}
+
+#piano{position:absolute;left:1.5%;right:1.5%;bottom:-3%;height:57%;background:var(--red);border-radius:36px 36px 0 0;padding:clamp(18px,4.4vh,46px) 1.6% 0;box-shadow:inset 0 10px 0 #f4675a,inset 0 -40px 0 var(--deep)}
+#keys{position:relative;height:88%;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));background:#5b0f12;border-radius:10px;padding-top:6px}
+.w{position:relative;margin:0 2px;border-radius:0 0 18px 18px;background:linear-gradient(#efe9df,#fff 22%);box-shadow:inset 0 -14px 0 #d9d0c3;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:30px}
+.w i{font-style:normal;display:grid;place-items:center;width:min(82%,92px);aspect-ratio:1;border-radius:50%;background:var(--c);color:var(--t);font-size:clamp(11px,2.5vw,34px);line-height:1}
+.w.on{background:var(--c);box-shadow:inset 0 -4px 0 #0002;transform:translateY(7px)}
+.w.on i{background:#fff;color:var(--ink)}
+.w.next::after{content:"";position:absolute;inset:0;border-radius:inherit;border:8px solid var(--c)}
+.b{position:absolute;top:0;width:6%;height:54%;margin-left:-3%;background:linear-gradient(#4a4046,#231b20 80%);border-radius:0 0 12px 12px;box-shadow:inset 0 -12px 0 #0d090b,0 6px 0 #0003}
+.b.on{background:#7a4fd0;box-shadow:inset 0 -4px 0 #0003;transform:translateY(5px)}
+.fly{position:absolute;pointer-events:none;width:clamp(34px,6vw,84px);animation:fly 1.7s ease-out forwards}
+.fly svg{display:block;width:100%}
+@keyframes fly{from{transform:translate(-50%,0) scale(.4)}20%{transform:translate(-50%,-9vh) scale(1.1)}75%{opacity:1}to{transform:translate(calc(-50% + var(--dx)),-46vh) rotate(var(--r));opacity:0}}
+
+#adult{position:absolute;top:14px;right:14px;min-height:48px;padding:8px 18px;border-radius:24px;background:linear-gradient(90deg,#fff var(--p,0%),#fff8 var(--p,0%));font-size:14px;touch-action:none}
+#stage:not(.play) #adult{display:none}
+
+#menu{position:fixed;inset:0;overflow:auto;display:grid;place-items:center;padding:20px 16px;background:#ffd23fd9}
+#menu[hidden]{display:none}
+#card{width:min(640px,100%);background:#fff;border-radius:32px;padding:clamp(20px,4vw,36px)}
+h1{margin:0;font-size:clamp(32px,7vw,46px);line-height:1.1;font-weight:400;color:var(--red)}
+#card p{margin:10px 0 0;font:500 16px/1.7 "Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif}
+fieldset{border:0;margin:18px 0 0;padding:0}
+legend{padding:0;margin-bottom:6px;font-size:15px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button{min-height:46px;padding:6px 16px;border-radius:23px;background:#fff0bd;font-size:15px}
+.opts button[aria-pressed=true]{background:var(--ink);color:#fff}
+#go{display:block;width:100%;min-height:72px;margin-top:24px;border-radius:36px;background:var(--red);color:#fff;font-size:26px;box-shadow:inset 0 -7px 0 var(--deep)}
+@media(max-width:600px){.w{border-radius:0 0 9px 9px;margin:0 1px;padding-bottom:20px}#piano{border-radius:20px 20px 0 0}.w.next::after{border-width:4px}}
+@media(max-height:480px){#go{position:sticky;bottom:0;min-height:58px}.w{padding-bottom:22px;border-radius:0 0 12px 12px}.w i{width:min(60%,44px);font-size:17px}#piano{border-radius:22px 22px 0 0;padding-top:12px}#adult{top:8px;right:8px}}
+@media(prefers-reduced-motion:reduce){.pet.sing,.pet.next svg{animation:none}.fly{display:none}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg id="scene" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <circle cx="600" cy="420" r="560" fill="#ffdc62"/><circle cx="600" cy="420" r="390" fill="#ffe58a"/>
+    <g fill="#fff"><path d="M120 190a38 38 0 0 1 70-22 48 48 0 0 1 88 14 32 32 0 0 1 4 64H130a30 30 0 0 1-10-56z"/><path d="M880 150a32 32 0 0 1 60-18 42 42 0 0 1 76 12 28 28 0 0 1 4 56H890a26 26 0 0 1-10-50z"/></g>
+    <path d="M0 470q170-130 380-40t420-20 400 30v400H0z" fill="#ff9f43"/>
+    <path d="M0 540q240-90 520-30t680-30v360H0z" fill="#f77f3a"/>
+  </svg>
+  <div id="band" aria-hidden="true"></div>
+  <div id="piano"><div id="keys"></div></div>
+  <button id="adult" type="button">おとなは ながおし</button>
+</div>
+
+<div id="menu">
+  <div id="card">
+    <h1>どうぶつピアノ</h1>
+    <p>iPadやスマホは、画面をさわると音が鳴ります。スマホは横向きがおすすめです。パソコンは、どのキーを押しても、タッチパッドで指をすべらせても鳴ります。</p>
+    <fieldset><legend>あそびかた</legend><div class="opts" id="song"></div></fieldset>
+    <fieldset><legend>おと</legend><div class="opts" id="tone"></div></fieldset>
+    <fieldset><legend>おおきさ</legend><div class="opts" id="vol"></div></fieldset>
+    <button id="go" type="button">はじめる</button>
+    <p>「おうた」は、どこを押しても曲の次の音が鳴ります。この画面に戻るには、右上のボタンを長押しします。</p>
+  </div>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const stage=$('stage'),band=$('band'),keysEl=$('keys'),menu=$('menu'),adult=$('adult');
+
+/* ---------- 鍵盤：0-9が白鍵（ド〜ミ）、10-16が黒鍵 ---------- */
+const NAMES=['ド','レ','ミ','ファ','ソ','ラ','シ','ド','レ','ミ'];
+const COLORS=['#e8403a','#f58220','#ffc914','#58b947','#19a7a0','#2a7de1','#8a56d6','#e8403a','#f58220','#ffc914'];
+const MIDI=[60,62,64,65,67,69,71,72,74,76, 61,63,66,68,70,73,75];
+const BLACK=[0,1,3,4,5,7,8]; // この白鍵の右どなり
+const colorOf=k=>k<10?COLORS[k]:'#7a4fd0';
+const petOf=k=>k<10?k:BLACK[k-10];
+keysEl.innerHTML=NAMES.map((n,i)=>`<div class="w" style="--c:${COLORS[i]};--t:${i%7===2?'#4a1512':'#fff'}"><i>${n}</i></div>`).join('')
+  +BLACK.map(i=>`<div class="b" style="left:${(i+1)*10}%"></div>`).join('');
+const keyEls=[...keysEl.children];
+
+/* ---------- 動物 ---------- */
+const E='<g fill="#2b1a18"><circle cx="36" cy="56" r="5"/><circle cx="64" cy="56" r="5"/></g><g fill="#fff"><circle cx="38" cy="54" r="1.8"/><circle cx="66" cy="54" r="1.8"/></g>';
+const M=(y=70)=>`<path class="shut" d="M42 ${y}q4 6 8 0q4 6 8 0" fill="none" stroke="#2b1a18" stroke-width="3" stroke-linecap="round"/><g class="open"><ellipse cx="50" cy="${y+4}" rx="9" ry="10" fill="#7d1a22"/><ellipse cx="50" cy="${y+9}" rx="6" ry="4" fill="#ff8b8b"/></g>`;
+const CH='<g fill="#ff8f86" opacity=".75"><circle cx="24" cy="67" r="6"/><circle cx="76" cy="67" r="6"/></g>';
+const N=(c='#2b1a18')=>`<ellipse cx="50" cy="64" rx="5" ry="3.6" fill="${c}"/>`;
+const body=c=>`<path d="M18 130q0-46 32-46t32 46z" fill="${c}"/>`;
+const head=(c,rx=36,ry=32)=>`<ellipse cx="50" cy="58" rx="${rx}" ry="${ry}" fill="${c}"/>`;
+const two=(s)=>s+`<g transform="matrix(-1 0 0 1 100 0)">${s}</g>`;
+const PETS=[
+ body('#f2913d')+two('<path d="M16 52L18 14 44 30z" fill="#f2913d"/><path d="M22 38l2-14 11 8z" fill="#ffc9b5"/>')+head('#f7a04b')+'<path d="M50 26v13M39 28l3 9M61 28l-3 9" stroke="#c4611c" stroke-width="4" stroke-linecap="round"/>'+two('<path d="M20 64L4 60M20 70L4 72" stroke="#7a3b12" stroke-width="2"/>'),
+ body('#c98a52')+head('#dfa56b')+two('<path d="M28 30Q4 22 6 54q2 20 14 16 8-20 14-36z" fill="#8a5429"/>')+'<ellipse cx="50" cy="72" rx="19" ry="15" fill="#fff3e0"/>',
+ body('#f4e9ee')+two('<path d="M26 36Q14-14 30-14T46 32z" fill="#fff"/><path d="M31 26Q24-4 31-4T40 24z" fill="#ffb3c4"/>')+head('#fff'),
+ body('#7c4a2d')+two('<circle cx="21" cy="32" r="13" fill="#8f5936"/><circle cx="21" cy="32" r="7" fill="#d79b6c"/>')+head('#8f5936')+'<ellipse cx="50" cy="71" rx="18" ry="14" fill="#efc9a0"/>',
+ body('#4da83c')+two('<circle cx="29" cy="32" r="15" fill="#63bf4f"/><circle cx="29" cy="31" r="10" fill="#fff"/><circle cx="31" cy="32" r="5.5" fill="#2b1a18"/>')+head('#63bf4f',39,28),
+ body('#ffe04d')+'<path d="M50 30Q38 10 48 8q4 6 3 12 8-10 12-4-4 8-13 14z" fill="#f5b400"/>'+head('#ffe763',34,32),
+ body('#f59bb0')+two('<path d="M18 44L14 18 42 30z" fill="#ee7f9a"/>')+head('#ffb3c4')+'<ellipse cx="50" cy="65" rx="13" ry="9" fill="#ee7f9a"/><g fill="#a53a58"><circle cx="45" cy="65" r="2.6"/><circle cx="55" cy="65" r="2.6"/></g>',
+ body('#7fa9cf')+two('<path d="M26 34Q-10 20-8 56q4 28 32 22z" fill="#7fa9cf"/><path d="M22 42Q2 34 2 56q3 16 20 14z" fill="#f7b9c4"/>')+head('#93bbdf',32,32),
+ body('#2b2529')+two('<circle cx="21" cy="31" r="13" fill="#2b2529"/>')+head('#fff')+two('<ellipse cx="35" cy="57" rx="11" ry="13" fill="#2b2529" transform="rotate(20 35 57)"/><circle cx="36" cy="56" r="6" fill="#fff"/>'),
+ body('#eab04a')+'<g fill="#c4601f">'+Array.from({length:12},(_,i)=>`<circle cx="${(50+34*Math.cos(i*Math.PI/6)).toFixed(1)}" cy="${(56+32*Math.sin(i*Math.PI/6)).toFixed(1)}" r="14"/>`).join('')+'</g>'+head('#f7c35f',31,29)
+];
+const FACE=[
+ E+CH+N('#d4574e')+M(), E+N()+M(71), E+CH+N('#f07a94')+M(), E+N()+M(71),
+ CH+M(66), E+CH+'<path class="shut" d="M39 66q11-9 22 0-11 11-22 0z" fill="#f5822a"/><g class="open"><path d="M38 66q12-14 24 0z" fill="#f5822a"/><path d="M40 68h20q-10 20-20 0z" fill="#c9501a"/></g>',
+ E+CH+M(77), E+CH+M(80)+'<path d="M44 60h12q2 18 0 26 0 12 12 8" fill="none" stroke="#6c97c0" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>',
+ E+N()+M(), E+CH+N('#8a3d12')+M()
+];
+band.innerHTML=PETS.map((p,i)=>`<div class="pet"><svg viewBox="-6 -16 112 146">${p+FACE[i]}</svg></div>`).join('');
+const pets=[...band.children];
+
+/* ---------- 音：波形を計算して作る（ファイル不要） ---------- */
+const SR=44100;
+const TONES={
+ piano:{label:'ピアノ',len:2.6,make(f){const p=[];for(let n=1;n<=14&&n*f<15000;n++)p.push([n*Math.sqrt(1+.0004*n*n),Math.abs(Math.sin(n*Math.PI/7.5))/n**1.7,1.5*(262/f)**.5/(1+.32*(n-1))]);return p}},
+ box:{label:'オルゴール',len:2.4,up:12,make(){return[[1,1,.9],[2.01,.22,.5],[3,.1,.3],[5.4,.16,.1]]}},
+ wood:{label:'もっきん',len:1.1,make(){return[[1,1,.24],[3.93,.32,.09],[9.2,.12,.035]]}}
+};
+const cache={};
+function wave(tone,midi){
+  const id=tone+midi; if(cache[id])return cache[id];
+  const T=TONES[tone],f=440*2**((midi+(T.up||0)-69)/12),len=Math.floor(SR*T.len),d=new Float32Array(len);
+  for(const [r,a,tau] of T.make(f)){
+    const w=2*Math.PI*f*r/SR,w2=w*1.0007,k=Math.exp(-1/(tau*SR)); let e=a;
+    for(let i=0;i<len;i++){d[i]+=e*(Math.sin(w*i)+(tone==='piano'?.6*Math.sin(w2*i):0));e*=k}
+  }
+  if(tone!=='box'){let lp=0;for(let i=0;i<1300;i++){lp+=.18*(Math.random()*2-1-lp);d[i]+=lp*.5*Math.exp(-i/260)}}
+  let m=0;for(const v of d)m=Math.max(m,Math.abs(v));
+  const att=SR*.002,rel=SR*.15;
+  for(let i=0;i<len;i++)d[i]*=.8/m*Math.min(1,i/att,(len-i)/rel);
+  const b=new AudioBuffer({length:len,sampleRate:SR,numberOfChannels:1});b.copyToChannel(d,0);
+  return cache[id]=b;
+}
+let ac,master; const live=[];
+const VOL={s:['ちいさめ',.16],m:['ふつう',.32],l:['おおきめ',.55]};
+function audio(){
+  if(!ac){
+    try{navigator.audioSession.type='playback'}catch{} // iPhoneの消音モードでも鳴らす
+    ac=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
+    master=ac.createGain();
+    const lim=ac.createDynamicsCompressor(); // 連打しても急に大きくならないようにする
+    lim.threshold.value=-16;lim.ratio.value=14;lim.attack.value=.002;lim.release.value=.18;
+    lim.connect(master);master.connect(ac.destination);audio.bus=lim;
+  }
+  master.gain.value=VOL[set.vol][1];
+  if(ac.state!=='running')ac.resume();
+}
+function sound(midi,when=0){
+  audio();
+  const s=ac.createBufferSource(),g=ac.createGain();
+  s.buffer=wave(set.tone,midi);s.connect(g);g.connect(audio.bus);s.start(ac.currentTime+when);
+  live.push(g);
+  if(live.length>10){const o=live.shift();o.gain.setTargetAtTime(0,ac.currentTime,.04)}
+  s.onended=()=>{const i=live.indexOf(g);if(i>=0)live.splice(i,1)};
+}
+
+/* ---------- 曲（数字は白鍵の番号。0=ド） ---------- */
+const n=s=>[...s].map(Number);
+const SONGS={
+ free:{label:'じゆうに ひく'},
+ star:{label:'きらきらぼし',notes:n('004455433221104433221443322100445543322110')},
+ frog:{label:'かえるのうた',notes:n('01232102345432000000112233210')},
+ fly:{label:'ちょうちょう',notes:n('422311012344442223111024422211111232222234422231110244222')},
+ mary:{label:'メリーさんのひつじ',notes:n('21012221112442101222211210')},
+ bell:{label:'ジングルベル',notes:n('2222222401233333222211214222222240123333322244310')}
+};
+
+/* ---------- 設定 ---------- */
+const set={song:'free',tone:'piano',vol:'m'};
+try{const o=JSON.parse(localStorage.getItem('doubutsu-piano')||'{}');
+  if(SONGS[o.song])set.song=o.song;if(TONES[o.tone])set.tone=o.tone;if(VOL[o.vol])set.vol=o.vol}catch{}
+const lists={song:Object.entries(SONGS).map(([k,v])=>[k,v.label]),tone:Object.entries(TONES).map(([k,v])=>[k,v.label]),vol:Object.entries(VOL).map(([k,v])=>[k,v[0]])};
+for(const g in lists){
+  $(g).innerHTML=lists[g].map(([k,l])=>`<button type="button" id="${g}-${k}" data-k="${k}">${l}</button>`).join('');
+  $(g).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+    set[g]=b.dataset.k;paint();if(g!=='song')sound(67);else step=0;
+    try{localStorage.setItem('doubutsu-piano',JSON.stringify(set))}catch{}});
+}
+function paint(){for(const g in lists)for(const b of $(g).children)b.setAttribute('aria-pressed',b.dataset.k===set[g])}
+
+/* ---------- 演奏 ---------- */
+let playing=false,step=0,rest=0;
+const SHAPES=[
+ '<path d="M34 12v50a16 13 0 1 1-9-12V8l48-6v50a16 13 0 1 1-9-12V18z"/>',
+ '<path d="M50 4l13 29 32 3-24 21 7 32-28-17-28 17 7-32L5 36l32-3z"/>',
+ '<path d="M50 90C-20 44 16-4 50 26 84-4 120 44 50 90z"/>'];
+function fly(k){
+  if(stage.querySelectorAll('.fly').length>28)return;
+  const r=pets[petOf(k)].getBoundingClientRect(),d=document.createElement('div');
+  d.className='fly';
+  d.style.cssText=`left:${r.left+r.width/2}px;top:${r.top}px;--dx:${(Math.random()*16-8).toFixed(1)}vw;--r:${(Math.random()*80-40)|0}deg`;
+  d.innerHTML=`<svg viewBox="-4 -4 108 100" fill="${colorOf(k)}" stroke="#fff" stroke-width="6" stroke-linejoin="round" paint-order="stroke">${SHAPES[Math.random()*3|0]}</svg>`;
+  d.addEventListener('animationend',()=>d.remove());
+  stage.append(d);
+}
+const timers={};
+function show(k){
+  const el=keyEls[k],pet=pets[petOf(k)];
+  el.classList.add('on');
+  pet.classList.remove('sing');void pet.offsetWidth;pet.classList.add('sing');
+  clearTimeout(timers[k]);timers[k]=setTimeout(()=>el.classList.remove('on'),240);
+  clearTimeout(timers['p'+petOf(k)]);timers['p'+petOf(k)]=setTimeout(()=>pet.classList.remove('sing'),440);
+  fly(k);
+}
+function hint(){
+  const s=SONGS[set.song].notes,nx=playing&&s?s[step]:-1;
+  for(let i=0;i<10;i++){keyEls[i].classList.toggle('next',i===nx);pets[i].classList.toggle('next',i===nx)}
+}
+function hit(k){
+  if(!playing)return;
+  const s=SONGS[set.song].notes;
+  if(s){
+    if(performance.now()<rest)return;
+    k=s[step++];
+    if(step>=s.length){step=0;rest=performance.now()+1900;setTimeout(()=>playing&&fanfare(),650)}
+    hint();
+  }
+  sound(MIDI[k]);show(k);
+}
+function fanfare(){[0,2,4,7].forEach((k,i)=>{sound(MIDI[k],i*.07);setTimeout(()=>show(k),i*70)});[1,3,5,6,8,9].forEach(k=>setTimeout(()=>show2(k),250))}
+function show2(k){const p=pets[k];p.classList.add('sing');clearTimeout(timers['p'+k]);timers['p'+k]=setTimeout(()=>p.classList.remove('sing'),440);fly(k)}
+
+/* ---------- キーボード：左にあるキーほど低い音 ---------- */
+const MAP={};
+[['KeyQ','KeyW','KeyE','KeyR','KeyT','KeyY','KeyU','KeyI','KeyO','KeyP'],
+ ['KeyA','KeyS','KeyD','KeyF','KeyG','KeyH','KeyJ','KeyK','KeyL','Semicolon'],
+ ['KeyZ','KeyX','KeyC','KeyV','KeyB','KeyN','KeyM','Comma','Period','Slash']].forEach(r=>r.forEach((c,i)=>MAP[c]=i));
+// 数字の段は黒鍵。黒鍵がない位置（1・4・8）は白鍵
+Object.assign(MAP,{Digit1:0,Digit2:10,Digit3:11,Digit4:3,Digit5:12,Digit6:13,Digit7:14,Digit8:7,Digit9:15,Digit0:16,
+ Escape:0,Tab:0,CapsLock:0,ShiftLeft:0,ControlLeft:0,AltLeft:1,MetaLeft:2,Lang2:2,Backquote:0,Lang1:7,MetaRight:7,AltRight:8,
+ ArrowLeft:6,ArrowDown:7,ArrowUp:8,ArrowRight:9});
+addEventListener('keydown',e=>{
+  if(!playing)return;
+  e.preventDefault();
+  if(e.repeat)return;
+  if(e.code==='Space'){if(SONGS[set.song].notes)hit(0);else fanfare();return}
+  hit(MAP[e.code]??9);
+},{capture:true});
+addEventListener('keyup',e=>playing&&e.preventDefault(),{capture:true});
+
+/* ---------- タッチパッド・マウス・指 ---------- */
+function at(x,y){
+  const r=keysEl.getBoundingClientRect(),u=(x-r.left)/r.width*10;
+  if(y>r.top&&y<r.top+r.height*.54)for(let i=0;i<BLACK.length;i++)if(Math.abs(u-BLACK[i]-1)<.3)return 10+i;
+  return Math.max(0,Math.min(9,Math.floor(u)));
+}
+const ptr=new Map();
+function touch(e,down){
+  if(!playing||e.target.closest?.('#adult'))return;
+  const now=performance.now(),p=ptr.get(e.pointerId)||{k:-1,move:-1e9,hit:-1e9},k=at(e.clientX,e.clientY);
+  const again=now-p.move>260; // 指を離してまた触ったら、同じ鍵盤でももう一度鳴らす
+  const song=!!SONGS[set.song].notes;
+  p.move=now;
+  if(down?now-p.hit>130||k!==p.k:(k!==p.k||again)&&now-p.hit>(song?230:55)){p.k=k;p.hit=now;hit(k)}
+  ptr.set(e.pointerId,p);
+}
+stage.addEventListener('pointerdown',e=>{if(e.target.hasPointerCapture?.(e.pointerId))e.target.releasePointerCapture(e.pointerId);touch(e,true)});
+stage.addEventListener('pointermove',e=>touch(e,false));
+for(const t of['pointerup','pointercancel'])stage.addEventListener(t,e=>{if(e.pointerType!=='mouse')ptr.delete(e.pointerId)});
+for(const t of['touchend','pointerup'])addEventListener(t,()=>playing&&audio()); // 別のアプリから戻ったあとも鳴るようにする
+stage.addEventListener('touchmove',e=>playing&&e.preventDefault(),{passive:false});
+// 2本指でなでたとき（スクロール）も、順番に鳴らす
+let acc=0,wk=4,wt=0;
+addEventListener('wheel',e=>{if(!playing)return;e.preventDefault();
+  acc+=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
+  const now=performance.now();
+  if(Math.abs(acc)>70&&now-wt>150){wk=(wk+(acc>0?1:9))%10;acc=0;wt=now;hit(wk)}
+},{passive:false});
+for(const t of['contextmenu','gesturestart','dragstart','selectstart'])addEventListener(t,e=>playing&&e.preventDefault());
+
+/* ---------- はじめる・もどる ---------- */
+$('go').addEventListener('click',()=>{
+  audio();playing=true;step=0;rest=0;menu.hidden=true;stage.classList.add('play');$('go').blur();hint();
+  const r=document.documentElement.requestFullscreen?.();
+  if(r)r.then(()=>navigator.keyboard?.lock?.()).catch(()=>{});
+});
+function stop(){
+  playing=false;stage.classList.remove('play');menu.hidden=false;hint();
+  try{navigator.keyboard?.unlock?.()}catch{}
+  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+}
+let hold=0;
+function endHold(){cancelAnimationFrame(hold);adult.style.setProperty('--p','0%')}
+adult.addEventListener('pointerdown',()=>{
+  const t0=performance.now();
+  const tick=()=>{const p=(performance.now()-t0)/1200;adult.style.setProperty('--p',Math.min(100,p*100)+'%');
+    if(p>=1){endHold();stop()}else hold=requestAnimationFrame(tick)};
+  endHold();tick();
+});
+for(const t of['pointerup','pointerleave','pointercancel'])adult.addEventListener(t,endHold);
+// あそんでいる途中でタブが閉じそうになったら確認を出す
+if(window.top===window)addEventListener('beforeunload',e=>{if(playing)e.preventDefault()});
+
+paint();
+// 先に音を作っておき、最初の1音から遅れないようにする
+const queue=Object.keys(TONES).sort(t=>t===set.tone?-1:1).flatMap(t=>MIDI.map(m=>[t,m]));
+(function next(){const q=queue.shift();if(q){wave(...q);setTimeout(next,8)}})();
+}
+</script>
+</body>
+</html>
