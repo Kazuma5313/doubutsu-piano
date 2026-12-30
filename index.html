@@ -24,6 +24,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;touch-action:manipulat
 button:focus-visible{outline:4px solid #1c6dd0;outline-offset:3px}
 
 #stage{position:fixed;inset:0;overflow:hidden;touch-action:none}
+html.performing,html.performing body,#stage.play *{touch-action:none}
 #stage.play{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cpath d='M32 4l8 18 20 2-15 13 5 20-18-11-18 11 5-20L4 24l20-2z' fill='%23fff' stroke='%23a91d22' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E") 32 32,pointer}
 #scene{position:absolute;inset:0;width:100%;height:100%}
 #band{position:absolute;left:1.5%;right:1.5%;bottom:53%;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));align-items:end;padding:0 1.6%}
@@ -288,7 +289,25 @@ stage.addEventListener('pointerdown',e=>{if(e.target.hasPointerCapture?.(e.point
 stage.addEventListener('pointermove',e=>touch(e,false));
 for(const t of['pointerup','pointercancel'])stage.addEventListener(t,e=>{if(e.pointerType!=='mouse')ptr.delete(e.pointerId)});
 for(const t of['touchend','pointerup'])addEventListener(t,()=>playing&&audio()); // 別のアプリから戻ったあとも鳴るようにする
-stage.addEventListener('touchmove',e=>playing&&e.preventDefault(),{passive:false});
+// 発音と長押しは Pointer Events で処理する。Safari の連打・ピンチによる拡大は演奏中だけ止める。
+const viewport=document.querySelector('meta[name="viewport"]');
+const menuViewport=viewport.content;
+function preventZoom(e){
+  if(playing && e.cancelable)e.preventDefault();
+}
+function setPlaying(active){
+  playing=active;
+  document.documentElement.classList.toggle('performing',active);
+  stage.classList.toggle('play',active);
+  viewport.content=active ? menuViewport+',minimum-scale=1,maximum-scale=1,user-scalable=no' : menuViewport;
+  for(const type of ['touchstart','touchmove','touchend','gesturestart','gesturechange','gestureend','dblclick']){
+    if(active)document.addEventListener(type,preventZoom,{capture:true,passive:false});
+    else document.removeEventListener(type,preventZoom,true);
+  }
+  ptr.clear();
+  menu.hidden=active;
+  hint();
+}
 // 2本指でなでたとき（スクロール）も、順番に鳴らす
 let acc=0,wk=4,wt=0;
 addEventListener('wheel',e=>{if(!playing)return;e.preventDefault();
@@ -296,16 +315,16 @@ addEventListener('wheel',e=>{if(!playing)return;e.preventDefault();
   const now=performance.now();
   if(Math.abs(acc)>70&&now-wt>150){wk=(wk+(acc>0?1:9))%10;acc=0;wt=now;hit(wk)}
 },{passive:false});
-for(const t of['contextmenu','gesturestart','dragstart','selectstart'])addEventListener(t,e=>playing&&e.preventDefault());
+for(const t of['contextmenu','dragstart','selectstart'])addEventListener(t,e=>playing&&e.preventDefault());
 
 /* ---------- はじめる・もどる ---------- */
 $('go').addEventListener('click',()=>{
-  audio();playing=true;step=0;rest=0;menu.hidden=true;stage.classList.add('play');$('go').blur();hint();
+  audio();step=0;rest=0;$('go').blur();setPlaying(true);
   const r=document.documentElement.requestFullscreen?.();
   if(r)r.then(()=>navigator.keyboard?.lock?.()).catch(()=>{});
 });
 function stop(){
-  playing=false;stage.classList.remove('play');menu.hidden=false;hint();
+  setPlaying(false);
   try{navigator.keyboard?.unlock?.()}catch{}
   if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
 }
