@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>どうぶつピアノ</title>
-<meta name="claude:search" content="小さな子ども向けのピアノあそび。キーボードのどのキーを押しても、タッチパッドで指をすべらせても音が鳴り、赤いおもちゃピアノの上で10ぴきの動物が歌います。じゆうにひくモードと、どこを押しても曲が進むおうたモードがあります。Toddler toy piano, keyboard smash game.">
+<meta name="claude:search" content="小さな子ども向けのピアノあそび。キーボードのどのキーを押しても、タッチパッドで指をすべらせても音が鳴り、赤いおもちゃピアノの上で10ぴきの動物が歌います。じゆうにひくモードと、光った鍵盤を押すと曲が進むおうたモードがあります。Toddler toy piano, keyboard smash game.">
 <meta name="description" content="どこをさわっても音が鳴る、小さな子ども向けのピアノあそび。10ぴきの動物が歌います。">
 <meta property="og:title" content="どうぶつピアノ">
 <meta property="og:description" content="どこをさわっても音が鳴る、小さな子ども向けのピアノあそび。">
@@ -51,7 +51,7 @@ html.performing,html.performing body,#stage.play *{touch-action:none}
 .fly svg{display:block;width:100%}
 @keyframes fly{from{transform:translate(-50%,0) scale(.4)}20%{transform:translate(-50%,-9vh) scale(1.1)}75%{opacity:1}to{transform:translate(calc(-50% + var(--dx)),-46vh) rotate(var(--r));opacity:0}}
 
-#adult{position:absolute;top:14px;right:14px;min-height:48px;padding:8px 18px;border-radius:24px;background:linear-gradient(90deg,#fff var(--p,0%),#fff8 var(--p,0%));font-size:14px;touch-action:none}
+#adult{position:absolute;top:14px;right:14px;min-height:48px;padding:8px 18px;border-radius:24px;z-index:2;background:#fff;border:2px solid var(--ink);box-shadow:0 3px 0 var(--ink);display:flex;align-items:center;gap:7px;font-size:14px;touch-action:none}
 #stage:not(.play) #adult{display:none}
 
 #menu{position:fixed;inset:0;overflow:auto;display:grid;place-items:center;padding:20px 16px;background:#ffd23fd9}
@@ -80,18 +80,18 @@ legend{padding:0;margin-bottom:6px;font-size:15px}
   </svg>
   <div id="band" aria-hidden="true"></div>
   <div id="piano"><div id="keys"></div></div>
-  <button id="adult" type="button">おとなは ながおし</button>
+  <button id="adult" type="button" aria-label="もどる（曲や音を選ぶ）"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5l-7 7 7 7M3 12h18"/></svg>もどる</button>
 </div>
 
 <div id="menu">
   <div id="card">
     <h1>どうぶつピアノ</h1>
-    <p>iPadやスマホは、画面をさわると音が鳴ります。スマホは横向きがおすすめです。パソコンは、どのキーを押しても、タッチパッドで指をすべらせても鳴ります。</p>
+    <p>iPadやスマホは、画面をさわると音が鳴ります。スマホは横向きがおすすめです。パソコンではキーボードやクリックで弾けます。「じゆうに ひく」ではタッチパッドをなぞるだけでも鳴ります。</p>
     <fieldset><legend>あそびかた</legend><div class="opts" id="song"></div></fieldset>
     <fieldset><legend>おと</legend><div class="opts" id="tone"></div></fieldset>
     <fieldset><legend>おおきさ</legend><div class="opts" id="vol"></div></fieldset>
     <button id="go" type="button">はじめる</button>
-    <p>「おうた」は、どこを押しても曲の次の音が鳴ります。この画面に戻るには、右上のボタンを長押しします。</p>
+    <p>曲を選んだら、色のわくがついた鍵盤を押すと次に進みます。ほかの鍵盤もそのままの音で弾けます。曲や音を変えるときは右上の「もどる」を押してください。</p>
   </div>
 </div>
 
@@ -210,7 +210,7 @@ for(const g in lists){
 function paint(){for(const g in lists)for(const b of $(g).children)b.setAttribute('aria-pressed',b.dataset.k===set[g])}
 
 /* ---------- 演奏 ---------- */
-let playing=false,step=0,rest=0;
+let playing=false,step=0,finishTimer;
 const SHAPES=[
  '<path d="M34 12v50a16 13 0 1 1-9-12V8l48-6v50a16 13 0 1 1-9-12V18z"/>',
  '<path d="M50 4l13 29 32 3-24 21 7 32-28-17-28 17 7-32L5 36l32-3z"/>',
@@ -239,14 +239,16 @@ function hint(){
 }
 function hit(k){
   if(!playing)return;
-  const s=SONGS[set.song].notes;
-  if(s){
-    if(performance.now()<rest)return;
-    k=s[step++];
-    if(step>=s.length){step=0;rest=performance.now()+1900;setTimeout(()=>playing&&fanfare(),650)}
-    hint();
-  }
+  clearTimeout(finishTimer);
   sound(MIDI[k]);show(k);
+  const s=SONGS[set.song].notes;
+  if(!s || k!==s[step])return;
+  step++;
+  if(step===s.length){
+    step=0;
+    finishTimer=setTimeout(fanfare,650);
+  }
+  hint();
 }
 function fanfare(){[0,2,4,7].forEach((k,i)=>{sound(MIDI[k],i*.07);setTimeout(()=>show(k),i*70)});[1,3,5,6,8,9].forEach(k=>setTimeout(()=>show2(k),250))}
 function show2(k){const p=pets[k];p.classList.add('sing');clearTimeout(timers['p'+k]);timers['p'+k]=setTimeout(()=>p.classList.remove('sing'),440);fly(k)}
@@ -281,18 +283,24 @@ function touch(e,down){
   const now=performance.now(),p=ptr.get(e.pointerId)||{k:-1,move:-1e9,hit:-1e9},k=at(e.clientX,e.clientY);
   const again=now-p.move>260; // 指を離してまた触ったら、同じ鍵盤でももう一度鳴らす
   const song=!!SONGS[set.song].notes;
+  // 練習中はポインターが通り過ぎるだけでガイドが進まないようにする。
+  if(song && !down && e.pointerType==='mouse' && !e.buttons)return;
   p.move=now;
-  if(down?now-p.hit>130||k!==p.k:(k!==p.k||again)&&now-p.hit>(song?230:55)){p.k=k;p.hit=now;hit(k)}
+  const strike=song ? down || k!==p.k :
+    down ? now-p.hit>130 || k!==p.k : (k!==p.k || again) && now-p.hit>55;
+  if(strike){p.k=k;p.hit=now;hit(k)}
   ptr.set(e.pointerId,p);
 }
 stage.addEventListener('pointerdown',e=>{if(e.target.hasPointerCapture?.(e.pointerId))e.target.releasePointerCapture(e.pointerId);touch(e,true)});
 stage.addEventListener('pointermove',e=>touch(e,false));
 for(const t of['pointerup','pointercancel'])stage.addEventListener(t,e=>{if(e.pointerType!=='mouse')ptr.delete(e.pointerId)});
 for(const t of['touchend','pointerup'])addEventListener(t,()=>playing&&audio()); // 別のアプリから戻ったあとも鳴るようにする
-// 発音と長押しは Pointer Events で処理する。Safari の連打・ピンチによる拡大は演奏中だけ止める。
+// 発音は Pointer Events で処理する。Safari の連打・ピンチによる拡大は演奏中だけ止める。
 const viewport=document.querySelector('meta[name="viewport"]');
 const menuViewport=viewport.content;
 function preventZoom(e){
+  // 戻るボタンの単独タップではブラウザの click を有効にする。
+  if(adult.contains(e.target) && e.touches?.length<2)return;
   if(playing && e.cancelable)e.preventDefault();
 }
 function setPlaying(active){
@@ -319,24 +327,21 @@ for(const t of['contextmenu','dragstart','selectstart'])addEventListener(t,e=>pl
 
 /* ---------- はじめる・もどる ---------- */
 $('go').addEventListener('click',()=>{
-  audio();step=0;rest=0;$('go').blur();setPlaying(true);
+  audio();step=0;$('go').blur();setPlaying(true);
   const r=document.documentElement.requestFullscreen?.();
   if(r)r.then(()=>navigator.keyboard?.lock?.()).catch(()=>{});
 });
 function stop(){
+  clearTimeout(finishTimer);
   setPlaying(false);
+  menu.scrollTop=0;
+  for(const g of live)g.gain.setTargetAtTime(0,ac.currentTime,.02);
+  for(const el of keyEls)el.classList.remove('on');
+  for(const pet of pets)pet.classList.remove('sing');
   try{navigator.keyboard?.unlock?.()}catch{}
   if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
 }
-let hold=0;
-function endHold(){cancelAnimationFrame(hold);adult.style.setProperty('--p','0%')}
-adult.addEventListener('pointerdown',()=>{
-  const t0=performance.now();
-  const tick=()=>{const p=(performance.now()-t0)/1200;adult.style.setProperty('--p',Math.min(100,p*100)+'%');
-    if(p>=1){endHold();stop()}else hold=requestAnimationFrame(tick)};
-  endHold();tick();
-});
-for(const t of['pointerup','pointerleave','pointercancel'])adult.addEventListener(t,endHold);
+adult.addEventListener('click',stop);
 // あそんでいる途中でタブが閉じそうになったら確認を出す
 if(window.top===window)addEventListener('beforeunload',e=>{if(playing)e.preventDefault()});
 
